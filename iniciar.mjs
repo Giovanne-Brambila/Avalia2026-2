@@ -114,10 +114,13 @@ async function consultarChaveNoServidor(chave, offlineMode) {
 
     if (!res.ok || !data.valid) {
       if (data.error === "draw_not_confirmed_yet") {
+        const portalHint = isExame
+          ? `2. Caso não encontre o e-mail (nem no Spam), acesse https://frankalcantara.com/projetos2026/exame para corrigir seu e-mail ou reenviar a confirmação.\n`
+          : `2. Caso não encontre o e-mail (nem no Spam), acesse https://frankalcantara.com/projetos2026 para verificar o endereço informado.\n`;
         console.error(
           `\n[ATENÇÃO] Sua chave (${chave}) foi sorteada, mas você ainda não clicou no link de confirmação enviado para o seu e-mail!\n` +
           `1. Abra seu e-mail e confirme o recebimento para liberar o tema sorteado.\n` +
-          `2. Enquanto isso, você JÁ PODE treinar todo o processo usando sua Chave de Teste: ${data.student?.testHash || "T26-..."}\n`
+          portalHint
         );
         process.exit(1);
       }

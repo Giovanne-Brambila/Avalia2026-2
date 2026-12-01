@@ -275,6 +275,8 @@ export function decideGroupActions(candidatePrs, deadlineMs = PRAZO_LIMITE_MS) {
         duplicatesToClose,
         lateToClose: latePrs,
         lateRecordTarget: null,
+        ruleViolationTarget: null,
+        violationsToClose: [],
       });
     } else if (latePrs.length > 0) {
       const validLate = latePrs.filter((item) => item.chave && !item.invalidIsolation);
@@ -284,7 +286,22 @@ export function decideGroupActions(candidatePrs, deadlineMs = PRAZO_LIMITE_MS) {
         duplicatesToClose: invalidOnTime,
         lateToClose: latePrs,
         lateRecordTarget,
+        ruleViolationTarget: null,
+        violationsToClose: [],
       });
+    } else if (invalidOnTime.length > 0) {
+      const keyedInvalid = invalidOnTime.filter((item) => item.chave);
+      const ruleViolationTarget = keyedInvalid.length > 0 ? keyedInvalid[keyedInvalid.length - 1] : null;
+      if (ruleViolationTarget) {
+        decisions.push({
+          winner: null,
+          duplicatesToClose: [],
+          lateToClose: [],
+          lateRecordTarget: null,
+          ruleViolationTarget,
+          violationsToClose: invalidOnTime,
+        });
+      }
     }
   }
 
@@ -413,6 +430,7 @@ async function main() {
     const githubLogin = String(pr.user?.login || "").trim();
     const changedFiles = await listarArquivosDoPr(prNumber);
     const topFolders = new Set();
+    const rawFolderByUpper = new Map();
     let invalidIsolation = false;
 
     for (const file of changedFiles) {
@@ -420,7 +438,9 @@ async function main() {
       if (parts.length < 2) {
         invalidIsolation = true;
       } else {
-        topFolders.add(parts[0].toUpperCase());
+        const upper = parts[0].toUpperCase();
+        topFolders.add(upper);
+        if (!rawFolderByUpper.has(upper)) rawFolderByUpper.set(upper, parts[0]);
       }
     }
 
@@ -428,18 +448,40 @@ async function main() {
     const keyMatch = singleFolder ? singleFolder.match(KEY_REGEX) : null;
 
     if (!keyMatch) {
+      const candidateKeys = Array.from(topFolders).filter((f) => KEY_REGEX.test(f));
+      const inferredKey = candidateKeys.length === 1 ? candidateKeys[0] : "";
+      const inferredMatch = inferredKey ? inferredKey.match(KEY_REGEX) : null;
+      const inferredPrefix = inferredMatch ? inferredMatch[1] : "";
+      const inferredTurma = inferredMatch ? inferredMatch[2] : "";
       const loginLower = githubLogin.toLowerCase();
+      const invEntry = {
+        pr,
+        prNumber,
+        githubLogin,
+        chave: inferredKey,
+        rawFolderName: inferredKey ? (rawFolderByUpper.get(inferredKey) || inferredKey) : "",
+        isExame: inferredPrefix === "E26",
+        turmaFromKey: inferredTurma,
+        invalidIsolation: true,
+        effectiveMs: Date.parse(pr.created_at || "") || 0,
+        effectiveIso: pr.created_at,
+      };
+      if (inferredKey && inferredPrefix !== "T26" && !NON_EXISTENT_TURMAS.has(inferredTurma)) {
+        const isEx = inferredPrefix === "E26";
+        const modeMatches =
+          (MODO_FILTRO !== "oficial" || !isEx) &&
+          (MODO_FILTRO !== "exame" || isEx);
+        const turmaMatches = TURMA_FILTRO === "TODAS" || inferredTurma === TURMA_FILTRO;
+        if (modeMatches && turmaMatches) {
+          if (isEx) inspectedExame.push(invEntry);
+          else inspectedOfficial.push(invEntry);
+          console.warn(`[PR #${prNumber}] Violação de isolamento detectada com chave ${inferredKey}.`);
+          continue;
+        }
+      }
       if (loginLower) {
         const list = invalidPrsByLogin.get(loginLower) || [];
-        list.push({
-          pr,
-          prNumber,
-          githubLogin,
-          chave: "",
-          turmaFromKey: "",
-          invalidIsolation: true,
-          effectiveMs: Date.parse(pr.created_at || "") || 0,
-        });
+        list.push(invEntry);
         invalidPrsByLogin.set(loginLower, list);
       }
       console.warn(`[PR #${prNumber}] Pasta/isolamento inválido (${Array.from(topFolders).join(", ") || "raiz"}).`);
@@ -447,6 +489,7 @@ async function main() {
     }
 
     const chave = singleFolder;
+    const rawFolderName = rawFolderByUpper.get(chave) || chave;
     const prefix = keyMatch[1]; // P26, E26 ou T26
     const turmaFromKey = keyMatch[2]; // 2A, 2B, 2C, 2D, 3A, 3B
 
@@ -485,6 +528,7 @@ async function main() {
       prNumber,
       githubLogin,
       chave,
+      rawFolderName,
       isExame: isExameKey,
       turmaFromKey,
       invalidIsolation: false,
@@ -576,6 +620,46 @@ async function main() {
       continue;
     }
 
+    // 3d. Se o aluno só tinha PR(s) violando isolamento de subpasta, fecha e grava nota -2 no D1
+    if (!decision.winner && decision.ruleViolationTarget) {
+      const target = decision.ruleViolationTarget;
+      const violationReason = "violou regras de envio: alterou arquivos fora da pasta";
+      for (const viol of decision.violationsToClose || [target]) {
+        console.log(`[PR #${viol.prNumber}] Violação de isolamento (${viol.chave}). Fechando.`);
+        await fecharPr(viol.prNumber, violationReason, ["status:violacao-regras"]);
+      }
+      const violRes = await fetch(`${API_BASE}/api/projetos2026/avaliar`, {
+        method: "POST",
+        headers: workerHeaders,
+        body: JSON.stringify({
+          chave: target.chave,
+          isRuleViolation: true,
+          ruleViolationReason: violationReason,
+          prNumber: target.prNumber,
+          prUrl: target.pr.html_url,
+          githubRepoUrl: target.pr.head?.repo?.html_url || "",
+          githubLogin: target.githubLogin,
+          prSubmittedAt: target.effectiveIso,
+          forceReevaluate: FORCE_REEVALUATE,
+        }),
+      });
+      const violData = await violRes.json().catch(() => null);
+      if (violRes.ok && violData?.ok) {
+        results.push({
+          prNumber: target.prNumber,
+          aluno: violData.student?.nomeCompleto || target.githubLogin,
+          ra: violData.student?.ra || "-",
+          turma: target.turmaFromKey,
+          chave: target.chave,
+          situacao: violData.skipped ? "pulado (já registrado)" : "violou regras (-2)",
+          notaFinal: -2,
+          email: "não aplicável",
+          merge: "fechado",
+        });
+      }
+      continue;
+    }
+
     if (!decision.winner) continue;
 
     // 4. Processar o PR vencedor dentro do prazo
@@ -620,18 +704,19 @@ async function main() {
       continue;
     }
 
-    // Checkout isolado da pasta do PR
-    const folderPath = path.resolve(process.cwd(), chave);
+    // Checkout isolado da pasta do PR (preservando o casing exato da pasta no git para Linux case-sensitive)
+    const checkoutFolder = win.rawFolderName || chave;
+    const folderPath = path.resolve(process.cwd(), checkoutFolder);
     try {
       execSync(`git fetch origin pull/${prNumber}/head:pr-${prNumber} --depth 1`, { stdio: "ignore" });
-      execSync(`git checkout pr-${prNumber} -- ${chave}`, { stdio: "ignore" });
+      execSync(`git checkout pr-${prNumber} -- "${checkoutFolder}"`, { stdio: "ignore" });
     } catch (err) {
       console.error(`[PR #${prNumber}] Falha ao baixar arquivos do PR:`, err.message);
       continue;
     }
 
     if (!fs.existsSync(folderPath)) {
-      console.warn(`[PR #${prNumber}] Pasta local ${chave} não encontrada após checkout.`);
+      console.warn(`[PR #${prNumber}] Pasta local ${checkoutFolder} não encontrada após checkout.`);
       continue;
     }
 
@@ -641,7 +726,7 @@ async function main() {
     } finally {
       // Limpa pasta local e branch temporária para não contaminar os próximos PRs
       try { fs.rmSync(folderPath, { recursive: true, force: true }); } catch {}
-      try { execSync(`git reset -- ${chave}`, { stdio: "ignore" }); } catch {}
+      try { execSync(`git reset -- "${checkoutFolder}"`, { stdio: "ignore" }); } catch {}
       try { execSync(`git branch -D pr-${prNumber}`, { stdio: "ignore" }); } catch {}
     }
 
