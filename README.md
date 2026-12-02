@@ -1,8 +1,17 @@
-# Avalia2026-2 — Repositório Oficial de Entrega e Avaliação Automática de Projetos
+# Avalia2026-2 — Repositório Oficial de Entrega e Avaliação Automática de Projetos (Avaliação e Exame)
 
-Bem-vindo ao repositório oficial de entrega dos projetos semestrais de **2026** do **Prof. Frank de Alcantara** ([`https://frankalcantara.com/projetos2026`](https://frankalcantara.com/projetos2026)).
+Bem-vindo ao repositório oficial de entrega dos projetos de **2026** do **Prof. Frank de Alcantara** ([`https://frankalcantara.com/projetos2026`](https://frankalcantara.com/projetos2026)).
 
-Cada estudante desenvolve seu trabalho dentro de uma **subpasta exclusiva nomeada exatamente com a sua Chave Única**, utiliza essa mesma subpasta no seu próprio **Fork** para alimentar o deploy online na **Cloudflare (Pages + D1)** com autenticação **Discord OAuth2**, e realiza a entrega abrindo um **Pull Request** para este repositório.
+> **📢 AVISO IMPORTANTE — EXAME / RECUPERAÇÃO 2026**
+>
+> **Este repositório (`frankalcantara/Avalia2026-2`) é o repositório oficial que será utilizado para a realização e entrega do Exame / Recuperação.**
+>
+> - Os trabalhos enviados na fase de avaliação anterior (`P26-...`) foram removidos temporariamente da branch `main` para que, ao fazer o **Fork** deste repositório, você receba apenas as pastas e arquivos necessários para a realização do Exame.
+> - **Sorteio do Exame:** [`https://frankalcantara.com/projetos2026/exame`](https://frankalcantara.com/projetos2026/exame) (turmas **2A, 2B, 2C e 3A**), gerando uma nova Chave Única no formato `E26-<TURMA>-XXXX-XXXX-XXXX-XXXX` com um tema diferente daquele sorteado na avaliação comum.
+> - **Prazo limite do Exame:** **10/12/2026 às 23:59 (horário de Brasília)** · **Nota de 0,0 a 10,0**.
+> - **Atenção:** leia atentamente os [**Critérios Eliminatórios (o que anula a entrega e zera a nota)**](#-critérios-eliminatórios--o-que-anula-a-entrega-e-zera-a-nota) antes de abrir o seu Pull Request.
+
+Cada estudante desenvolve seu trabalho dentro de uma **subpasta exclusiva nomeada exatamente com a sua Chave Única** (`E26-...` no Exame), utiliza essa mesma subpasta no seu próprio **Fork** para alimentar o deploy online na **Cloudflare (Pages + D1)** com autenticação **Discord OAuth2**, e realiza a entrega abrindo um **Pull Request** para este repositório.
 
 ---
 
@@ -134,6 +143,8 @@ Após confirmar o recebimento do e-mail de sorteio em [`https://frankalcantara.c
 
 ## 📊 Rubrica Oficial de Avaliação (100 Pontos)
 
+> No **Exame / Recuperação (`E26-...`)**, os 100 pontos da rubrica são convertidos proporcionalmente para a escala de **0,0 a 10,0**.
+
 | Critério e Requisitos Obrigatórios | Pontuação |
 | :--- | :---: |
 | **1. Deploy Online no Cloudflare e Funcionamento Pleno (Pré-requisito eliminatório):** Projeto online na Cloudflare (`Pages`/`Workers`) e funcionando integralmente. | **25 pts** |
@@ -142,3 +153,27 @@ Após confirmar o recebimento do e-mail de sorteio em [`https://frankalcantara.c
 | **4. Engenharia de Agentes (Mín. 3 Agentes + 1 de Teste/Validação + Harness + Skills):** Documento `AGENTS.md` explicando os agentes criados e o harness, mais os arquivos em `skills/`. | **25 pts** |
 | **5. Repositório Público, Licença MIT e Auditoria:** Repositório público com código completo, licença MIT, Chave Única no `README.md` e no rodapé da interface, e entrega das URLs no AVA. | **10 pts** |
 | **Total** | **100 pts** |
+
+### ⛔ Critérios Eliminatórios — O que Anula a Entrega e Zera a Nota
+
+O descumprimento de **qualquer um** dos pontos abaixo **anula automaticamente a entrega do projeto e faz com que a nota do aluno seja zerada**:
+
+1. **Alterar, criar ou excluir arquivos fora da sua subpasta (`E26-.../` ou `P26-.../`) — Violação de Isolamento:**
+   - O seu Pull Request deve conter **exclusivamente** arquivos dentro da pasta nomeada exatamente com a sua Chave Única.
+   - Qualquer alteração em arquivos da raiz do repositório (`README.md`, `LICENSE`, `.gitignore`, `iniciar.mjs`, `validar-local.mjs`), em `.github/`, ou em pastas fora da sua chave **anula a entrega imediatamente** (PR fechado sem avaliação e nota zerada — registrado no banco como `-2`: *"violou regras de envio: alterou arquivos fora da pasta"*).
+2. **Entrega ou atualização após o prazo limite:**
+   - Qualquer Pull Request aberto **ou que receba commits após o prazo limite** (**10/12/2026 às 23:59, horário de Brasília**, para o Exame) é desconsiderado e fechado automaticamente, **anulando a entrega e zerando a nota** (registrado no banco como `-1`: *"Não foi considerado por ter sido enviado depois do prazo limite"*).
+3. **Não abrir o Pull Request neste repositório dentro do prazo:**
+   - Apenas fazer commits no seu próprio fork **não conta como entrega**. É obrigatório abrir o Pull Request contra `frankalcantara/Avalia2026-2` antes do encerramento do prazo; caso contrário, a entrega é considerada não realizada (**nota 0,0**).
+4. **Projeto fora do ar ou sem deploy funcional na Cloudflare:**
+   - Para receber nota, a aplicação **deve estar publicada online na Cloudflare (`Pages`/`Workers`) e funcionando**. Projetos offline, com URL ausente/inválida ou sem funcionamento real não cumprem o pré-requisito eliminatório da avaliação.
+5. **Chave Única inválida, ausente, não confirmada, de teste ou de outro aluno:**
+   - Pull Requests com pasta fora do formato exato da Chave Única (`E26-<TURMA>-XXXX-XXXX-XXXX-XXXX` no Exame), chave de teste (`T26-...`), chave de turma inexistente (`2D`/`3B`), chave pertencente a outro estudante ou sorteio sem confirmação de e-mail são rejeitados e **anulam a entrega (nota zerada)**.
+6. **Entrega do projeto antigo da avaliação comum no lugar do projeto sorteado para o Exame:**
+   - No Exame, deve ser desenvolvido exclusivamente o **novo tema sorteado** em [`/projetos2026/exame`](https://frankalcantara.com/projetos2026/exame) sob a nova chave `E26-...`. Reaproveitar o projeto da avaliação anterior ou enviar com chave `P26-...` no Exame anula a entrega.
+7. **Repositório/fork privado ou sem código-fonte completo auditável:**
+   - O fork e o código-fonte completo do projeto devem estar **públicos** no GitHub sob licença MIT para validação automática e auditoria. Repositórios inacessíveis/privados impedem a avaliação e zeram a nota.
+8. **Plágio ou fraude na autoria/auditoria:**
+   - Cópia de projeto de terceiros, falsificação de chave no rodapé/README ou manipulação das verificações anula integralmente a entrega (**nota zerada**).
+
+> **Lembrete sobre múltiplos envios:** você pode corrigir e atualizar sua entrega quantas vezes quiser **até o prazo limite** (seja enviando novos commits no mesmo Pull Request ou abrindo um novo Pull Request válido). Ao encerrar o prazo, **apenas o último Pull Request válido dentro do prazo é considerado** — os envios anteriores são fechados automaticamente como duplicados.
