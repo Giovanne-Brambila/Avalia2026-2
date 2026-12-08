@@ -16,6 +16,7 @@ function listarArquivosRecursivo(dir, baseDir = dir) {
   if (!fs.existsSync(dir)) return [];
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
     if (entry.name === "node_modules" || entry.name === ".git" || entry.name === ".wrangler") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {

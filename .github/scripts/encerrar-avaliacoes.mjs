@@ -29,6 +29,7 @@ import { inspecionarSubpasta } from "../../validar-local.mjs";
 const API_BASE = (process.env.PROJETOS_API_BASE || "https://frank-active-reader.frank-alcantara.workers.dev").replace(/\/+$/, "");
 const VALIDATION_TOKEN = process.env.PROJETOS_VALIDATION_TOKEN || "";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || "";
+const MERGE_TOKEN = (process.env.MERGE_TOKEN || "").trim() || GITHUB_TOKEN;
 const DEEPSEEK_API_KEY = (process.env.DEEPSEEK_API_KEY || "").trim();
 const DEEPSEEK_MODEL = (process.env.DEEPSEEK_MODEL || "deepseek-flash").trim();
 const REPO = process.env.GITHUB_REPOSITORY || "frankalcantara/Avalia2026-2";
@@ -39,6 +40,11 @@ export const PRAZO_LIMITE_ISO = (process.env.PRAZO_LIMITE_ISO || "2026-11-20T23:
 export const PRAZO_LIMITE_MS = Date.parse(PRAZO_LIMITE_ISO);
 export const PRAZO_EXAME_ISO = (process.env.PRAZO_EXAME_ISO || "2026-12-10T23:59:59-03:00").trim();
 export const PRAZO_EXAME_MS = Date.parse(PRAZO_EXAME_ISO);
+
+export function isDeadlineReached(deadlineMs, nowMs = Date.now()) {
+  if (!Number.isFinite(deadlineMs)) return false;
+  return nowMs > deadlineMs;
+}
 
 export const ACTIVE_TURMAS = new Set(["2A", "2B", "2C", "3A"]);
 export const NON_EXISTENT_TURMAS = new Set(["2D", "3B"]);
@@ -101,10 +107,13 @@ async function fecharPr(prNumber, reasonMessage = "", labels = []) {
 }
 
 async function mesclarPrNoMain(prNumber, commitTitle) {
-  if (!GITHUB_TOKEN || !prNumber) return { merged: false, error: "token_ausente" };
+  if (!MERGE_TOKEN || !prNumber) return { merged: false, error: "token_ausente" };
   for (const method of ["squash", "merge"]) {
     const { ok, status, data } = await githubApi(`/repos/${REPO}/pulls/${prNumber}/merge`, {
       method: "PUT",
+      headers: {
+        Authorization: `Bearer ${MERGE_TOKEN}`,
+      },
       body: JSON.stringify({
         commit_title: commitTitle,
         merge_method: method,
@@ -402,6 +411,29 @@ async function main() {
     process.exit(1);
   }
 
+  const nowMs = Date.now();
+  const officialDeadlineReached = isDeadlineReached(PRAZO_LIMITE_MS, nowMs);
+  const exameDeadlineReached = isDeadlineReached(PRAZO_EXAME_MS, nowMs);
+
+  if (MODO_FILTRO === "exame" && !exameDeadlineReached) {
+    console.log(
+      `🔒 Correção do Exame / Recuperação (E26) bloqueada até o encerramento do prazo limite (${PRAZO_EXAME_ISO}). Nenhum PR de exame foi avaliado, fechado ou mesclado.`
+    );
+    return;
+  }
+  if (MODO_FILTRO === "oficial" && !officialDeadlineReached) {
+    console.log(
+      `🔒 Correção Oficial (P26) bloqueada até o encerramento do prazo limite (${PRAZO_LIMITE_ISO}). Nenhum PR oficial foi avaliado, fechado ou mesclado.`
+    );
+    return;
+  }
+  if (!officialDeadlineReached && !exameDeadlineReached) {
+    console.log(
+      `🔒 Nenhum prazo limite foi encerrado ainda (P26: ${PRAZO_LIMITE_ISO} | E26: ${PRAZO_EXAME_ISO}). Encerrando sem alterações.`
+    );
+    return;
+  }
+
   // 1. Paginar TODOS os Pull Requests abertos (sem limite de 100)
   const openPrs = await listarTodosPrsAbertos();
   if (openPrs.length === 0) {
@@ -563,11 +595,16 @@ async function main() {
   console.log(`PRs oficiais (P26) candidatos para ${TURMA_FILTRO}: ${inspectedOfficial.length}`);
   console.log(`PRs de exame (E26) candidatos para ${TURMA_FILTRO}: ${inspectedExame.length}\n`);
 
-  // 3. Agrupar separadamente P26 (prazo 20/11) e E26 (prazo 10/12) por login + chave
+  // 3. Agrupar separadamente P26 (prazo 20/11) e E26 (prazo 10/12), respeitando o encerramento de cada prazo
   const decisions = [
-    ...decideGroupActions(inspectedOfficial, PRAZO_LIMITE_MS),
-    ...decideGroupActions(inspectedExame, PRAZO_EXAME_MS),
+    ...(officialDeadlineReached ? decideGroupActions(inspectedOfficial, PRAZO_LIMITE_MS) : []),
+    ...(exameDeadlineReached ? decideGroupActions(inspectedExame, PRAZO_EXAME_MS) : []),
   ];
+  if (!exameDeadlineReached && inspectedExame.length > 0) {
+    console.log(
+      `🔒 ${inspectedExame.length} PR(s) de Exame (E26) preservado(s) aberto(s) sem avaliação: prazo limite em ${PRAZO_EXAME_ISO} ainda não encerrou.\n`
+    );
+  }
   const results = [];
 
   for (const decision of decisions) {
@@ -689,7 +726,29 @@ async function main() {
     }
 
     if (alreadyEvaluated && !FORCE_REEVALUATE) {
-      console.log(`[PR #${prNumber}] Aluno ${student.nomeCompleto} (RA ${student.ra}) já avaliado. Pulando (reavaliar=false).`);
+      let mergeLabel = "já mesclado";
+      if (!valData.mergedAt) {
+        const isExameEval = Boolean(valData.isExame || chave.startsWith("E26-"));
+        const mergeTitle = isExameEval
+          ? `Entrega Exame/Recuperação ${chave} — ${student.nomeCompleto} (RA ${student.ra})`
+          : `Entrega Oficial ${chave} — ${student.nomeCompleto} (RA ${student.ra})`;
+        const mergeOutcome = await mesclarPrNoMain(prNumber, mergeTitle);
+        if (mergeOutcome.merged) {
+          await fetch(`${API_BASE}/api/projetos2026/avaliar`, {
+            method: "POST",
+            headers: workerHeaders,
+            body: JSON.stringify({
+              action: "mark_merged",
+              chave,
+              prNumber,
+            }),
+          }).catch(() => {});
+          mergeLabel = `merged (${mergeOutcome.method})`;
+        } else {
+          mergeLabel = `falhou (${mergeOutcome.error})`;
+        }
+      }
+      console.log(`[PR #${prNumber}] Aluno ${student.nomeCompleto} (RA ${student.ra}) já avaliado. Pulando avaliação (merge: ${mergeLabel}).`);
       results.push({
         prNumber,
         aluno: student.nomeCompleto,
@@ -699,7 +758,7 @@ async function main() {
         situacao: "pulado (já avaliado)",
         notaFinal: "-",
         email: "mantido",
-        merge: "ignorado",
+        merge: mergeLabel,
       });
       continue;
     }
