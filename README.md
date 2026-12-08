@@ -103,7 +103,7 @@ Antes de entregar o seu projeto oficial, **todos os estudantes fazem um mesmo Pr
 ## 🔒 Política de Merges
 
 - **Nenhum Pull Request é mesclado automaticamente.**
-- Os merges oficiais (`P26-...`) e de exame/recuperação (`E26-...`) são executados pelo professor após o encerramento de cada prazo.
+- Os merges do Exame / Recuperação (`E26-...`) na branch `main` só poderão ocorrer **a partir de 11/12/2026 às 08:00 (horário de Brasília)**, exclusivamente por comando manual do professor.
 - **Prazo da Avaliação Comum (`P26-...`):** 20/11/2026 às 23:59 (horário de Brasília).
 - **Prazo do Exame / Recuperação (`E26-...`):** 10/12/2026 às 23:59 (horário de Brasília) · **Nota de 0 a 10**.
 - Pull Requests válidos (`P26-...` ou `E26-...`) permanecem **abertos** e podem receber novos commits até o encerramento do respectivo prazo.

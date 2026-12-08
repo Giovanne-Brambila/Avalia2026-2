@@ -65,4 +65,6 @@ jobs:
           FORCE_REEVALUATE: ${{ github.event.inputs.reavaliar || 'false' }}
           PRAZO_LIMITE_ISO: ${{ vars.PRAZO_LIMITE_ISO || '2026-11-20T23:59:59-03:00' }}
           PRAZO_EXAME_ISO: ${{ vars.PRAZO_EXAME_ISO || '2026-12-10T23:59:59-03:00' }}
+          MERGE_RELEASE_ISO: '2026-12-11T08:00:00-03:00'
+          ALLOW_AUTO_MERGE: 'false'
         run: node .github/scripts/encerrar-avaliacoes.mjs

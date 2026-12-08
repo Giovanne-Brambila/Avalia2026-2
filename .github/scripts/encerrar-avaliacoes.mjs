@@ -40,10 +40,23 @@ export const PRAZO_LIMITE_ISO = (process.env.PRAZO_LIMITE_ISO || "2026-11-20T23:
 export const PRAZO_LIMITE_MS = Date.parse(PRAZO_LIMITE_ISO);
 export const PRAZO_EXAME_ISO = (process.env.PRAZO_EXAME_ISO || "2026-12-10T23:59:59-03:00").trim();
 export const PRAZO_EXAME_MS = Date.parse(PRAZO_EXAME_ISO);
+export const MERGE_RELEASE_ISO = (process.env.MERGE_RELEASE_ISO || "2026-12-11T08:00:00-03:00").trim();
+export const MERGE_RELEASE_MS = Date.parse(MERGE_RELEASE_ISO);
+export const ALLOW_AUTO_MERGE = String(process.env.ALLOW_AUTO_MERGE || "false").trim().toLowerCase() === "true";
 
 export function isDeadlineReached(deadlineMs, nowMs = Date.now()) {
   if (!Number.isFinite(deadlineMs)) return false;
   return nowMs > deadlineMs;
+}
+
+export function isMergeAllowed({
+  nowMs = Date.now(),
+  allowAutoMerge = ALLOW_AUTO_MERGE,
+  releaseMs = MERGE_RELEASE_MS,
+} = {}) {
+  if (!allowAutoMerge) return false;
+  if (!Number.isFinite(releaseMs)) return false;
+  return nowMs >= releaseMs;
 }
 
 export const ACTIVE_TURMAS = new Set(["2A", "2B", "2C", "3A"]);
@@ -107,6 +120,14 @@ async function fecharPr(prNumber, reasonMessage = "", labels = []) {
 }
 
 async function mesclarPrNoMain(prNumber, commitTitle) {
+  if (!ALLOW_AUTO_MERGE) {
+    console.log(`[PR #${prNumber}] 🔒 Merge automático desabilitado (aguardando comando manual do professor a partir de ${MERGE_RELEASE_ISO}).`);
+    return { merged: false, error: "merge_disabled_awaiting_command" };
+  }
+  if (!isMergeAllowed({ nowMs: Date.now(), allowAutoMerge: ALLOW_AUTO_MERGE, releaseMs: MERGE_RELEASE_MS })) {
+    console.log(`[PR #${prNumber}] 🔒 Merge bloqueado até ${MERGE_RELEASE_ISO} (11/12/2026 às 08:00, horário de Brasília).`);
+    return { merged: false, error: "merge_blocked_until_release" };
+  }
   if (!MERGE_TOKEN || !prNumber) return { merged: false, error: "token_ausente" };
   for (const method of ["squash", "merge"]) {
     const { ok, status, data } = await githubApi(`/repos/${REPO}/pulls/${prNumber}/merge`, {
