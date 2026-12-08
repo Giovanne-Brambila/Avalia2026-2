@@ -6,8 +6,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "db-e26-2b-dfa1-3e73-7168-45bd",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "reservas-salas-db",
+      "database_id": "d4bbcac6-9611-4f76-ba2f-e7141b6636b8"
     }
   ]
 }
