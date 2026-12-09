@@ -5,39 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Projeto #36 — E26-2B-DFA1-3E73-7168-45BD</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/reservas.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div>
-        <strong>Projeto #36: Sistema de Reserva de Salas de Estudo e Laboratórios</strong>
-      </div>
+      <strong>Projeto #36: Sistema de Reserva de Salas de Estudo e Laboratórios</strong>
       <div class="discord-badge" id="discordProfile">
-        <a id="discordLoginLink" href="/api/auth/discord" style="color:inherit;text-decoration:none;">
-          <span id="discordUserText">Entrar com Discord OAuth2</span>
-        </a>
+        <a id="discordLoginLink" href="/api/auth/discord"><span id="discordUserText">Entrar com Discord OAuth2</span></a>
+        <button id="sairBtn" type="button" hidden>Sair</button>
       </div>
     </div>
   </header>
 
   <main>
     <section class="card">
-      <span class="pill">Exame / Recuperação · Projeto #36</span>
-      <h1>Sistema de Reserva de Salas de Estudo e Laboratórios</h1>
-      <p class="desc">Desenvolva uma aplicação para controle de ocupação de salas de reunião, cabines de estudo ou bancadas de laboratório. A interface deve exibir uma grade horária diária para cada espaço físico cadastrado, utilizando cores distintas em CSS para indicar horários livres, ocupados pelo próprio usuário ou reservados por terceiros. A autenticação via Discord identifica o responsável pela reserva no Cloudflare D1. As funções serverless devem aplicar regras de negócio estritas: impedir reservas em horários passados, bloquear sobreposição de horários na mesma sala e limitar cada estudante a no máximo duas horas de reserva ativa por dia para garantir rotatividade de uso.</p>
-
-      <div class="form-row">
-        <input class="input-text" id="recordInput" type="text" placeholder="Digite um registro para gravar na Cloudflare Function + D1...">
-        <button class="btn-primary" id="sendBtn" type="button">Registrar no Cloudflare D1</button>
-      </div>
-      <div id="statusMessage" style="font-size:0.88rem;font-weight:700;color:#166534;margin-bottom:0.75rem;"></div>
-    </section>
-
-    <section class="card">
-      <h2 style="font-size:1.15rem;font-weight:800;margin-bottom:0.85rem;">Registros Persistidos (Cloudflare Pages Functions + D1)</h2>
-      <ul class="records-list" id="recordsList">
-        <li>Carregando status da API serverless...</li>
+      <h1>Reserva de Salas</h1>
+      <p class="desc">Escolha o dia e clique em um horário livre para reservar uma hora (máximo de 2 horas por dia por estudante). Clique na sua própria reserva para cancelá-la.</p>
+      <label class="dia">Dia <input type="date" id="dia"></label>
+      <ul class="legenda">
+        <li class="l-livre">Livre</li>
+        <li class="l-minha">Sua reserva</li>
+        <li class="l-terceiro">Reservado por outro</li>
+        <li class="l-passado">Indisponível</li>
       </ul>
+      <div id="mensagem" role="status"></div>
+      <div class="tabela-wrap">
+        <table class="grade"><thead id="gradeHead"></thead><tbody id="gradeBody"></tbody></table>
+      </div>
     </section>
   </main>
 

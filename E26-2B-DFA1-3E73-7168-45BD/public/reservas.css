@@ -1,0 +1,16 @@
+.dia { display: inline-flex; gap: .5rem; align-items: center; font-weight: 700; margin: .5rem 0; }
+.legenda { list-style: none; display: flex; gap: 1rem; flex-wrap: wrap; padding: 0; margin: .5rem 0; font-size: .85rem; }
+.legenda li::before { content: ""; display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; margin-right: .35rem; vertical-align: -2px; background: var(--c); }
+.l-livre { --c: #bbf7d0; } .l-minha { --c: #93c5fd; } .l-terceiro { --c: #fca5a5; } .l-passado { --c: #e5e7eb; }
+.tabela-wrap { overflow-x: auto; }
+.grade { border-collapse: separate; border-spacing: 4px; width: 100%; }
+.grade th { font-size: .85rem; padding: .4rem; text-align: center; white-space: nowrap; }
+.slot { width: 100%; min-height: 2.2rem; border: 0; border-radius: 6px; font: inherit; font-size: .8rem; cursor: pointer; }
+.slot.livre { background: #bbf7d0; }
+.slot.minha { background: #93c5fd; font-weight: 700; }
+.slot.terceiro { background: #fca5a5; }
+.slot.passado { background: #e5e7eb; color: #6b7280; }
+.slot:disabled { cursor: not-allowed; }
+#mensagem { min-height: 1.4rem; font-weight: 700; margin: .5rem 0; }
+#mensagem.ok { color: #166534; } #mensagem.erro { color: #b91c1c; }
+#sairBtn { margin-left: .5rem; cursor: pointer; }
