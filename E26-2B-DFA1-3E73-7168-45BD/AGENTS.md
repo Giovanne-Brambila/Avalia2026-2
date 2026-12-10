@@ -1,34 +1,45 @@
 # Documentação de Engenharia de Agentes e Harness (E26-2B-DFA1-3E73-7168-45BD)
 
-> **Requisito da Rubrica (25 pontos):** Uso obrigatório de no mínimo **3 agentes diferentes** (sendo obrigatoriamente **1 agente dedicado a teste e validação**), documentando em qual *harness* operaram e relacionando as *skills* na pasta `skills/`.
+Projeto #36: Sistema de Reserva de Salas de Estudo e Laboratórios (Exame / Recuperação, turma 2B).
 
 ## 1. Ambiente de Orquestração (Harness Utilizado)
 
-- **Harness Principal:** *(Descreva aqui qual harness foi utilizado, ex: Antigravity / Claude Code / Cursor / Cline / GitHub Copilot Workspace / OpenHands)*
-- **Modelo(s) Base:** *(Informe os modelos utilizados pelos agentes)*
-- **Estratégia de Coordenação:** Os agentes operaram de forma modular sobre a subpasta `E26-2B-DFA1-3E73-7168-45BD/`, compartilhando especificações de banco de dados D1, contratos JSON das Cloudflare Pages Functions e verificação automatizada via `validar-local.mjs`.
+- **Harness dos Agentes 1 e 2:** Claude, na interface de chat claude.ai (Anthropic).
+- **Harness do Agente 3:** Microsoft Copilot, versão integrada ao navegador Microsoft Edge.
+- **Modelos base:** Claude Sonnet 5.5 (Agentes 1 e 2); modelo do Microsoft Copilot (Agente 3), versão não informada pela ferramenta.
+- **Estratégia de coordenação:** orquestração manual pelo estudante. Cada agente recebeu o enunciado do projeto e o conteúdo do `SKILL.md` correspondente. Os agentes não tiveram acesso direto ao repositório: o estudante aplicou o código gerado, executou os comandos (`git`, `wrangler`), configurou o Discord e o Cloudflare, publicou o deploy e revisou os resultados. A conferência final usa `node validar-local.mjs E26-2B-DFA1-3E73-7168-45BD`.
+- **Observação:** são 3 papéis (agentes) executados por 2 ferramentas de IA, com o estudante como orquestrador e revisor.
 
 ---
 
-## 2. Agentes Criados e Responsabilidades (Mínimo de 3 Agentes)
+## 2. Agentes Criados e Responsabilidades
 
 ### Agente 1: Arquiteto Serverless, Cloudflare D1 e Segurança Discord OAuth2
-- **Papel:** Modelagem do esquema relacional SQLite no Cloudflare D1 (`migrations/0001_init.sql`), implementação do fluxo de autenticação Discord OAuth2 e validação das regras de negócio no servidor (`functions/`).
+- **Ferramenta:** Claude (claude.ai).
+- **Papel:** esquema relacional no Cloudflare D1, login Discord OAuth2, sessão e regras de negócio validadas no servidor.
 - **Skill Utilizada:** [`skills/serverless-d1-discord/SKILL.md`](./skills/serverless-d1-discord/SKILL.md)
 - **Entregas Realizadas:**
-  - Estruturação das tabelas e índices no Cloudflare D1.
-  - Proteção das rotas serverless contra manipulação no cliente.
+  - `migrations/0002_reservas.sql`: tabelas `salas` e `reservas`, com `UNIQUE (sala_id, data, hora_inicio)` contra sobreposição.
+  - `functions/_shared/session.js`: sessão assinada com HMAC-SHA256 em cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+  - `functions/api/auth/discord/callback.js`: importa `user_id`, nome e avatar do Discord e grava no D1.
+  - `functions/api/me.js`, `salas.js` e `reservas.js`: queries parametrizadas (`env.DB.prepare(...).bind(...)`) e as três regras no servidor: sem reserva em horário passado (horário de Brasília), sem sobreposição na mesma sala e no máximo 2 horas ativas por estudante por dia, aplicado de forma atômica no `INSERT`.
 
 ### Agente 2: Especialista em Interface Web Vanilla (HTML5, CSS3 e DOM)
-- **Papel:** Construção da interface responsiva e acessível utilizando exclusivamente HTML5 semântico, CSS3 moderno (sem sombras em fontes) e JavaScript puro (Vanilla JS), consumindo as rotas serverless via `fetch`.
+- **Ferramenta:** Claude (claude.ai).
+- **Papel:** interface responsiva e acessível, exclusivamente com HTML5, CSS3 e JavaScript puro, consumindo as rotas serverless via `fetch`.
 - **Skill Utilizada:** [`skills/vanilla-dom-ui/SKILL.md`](./skills/vanilla-dom-ui/SKILL.md)
 - **Entregas Realizadas:**
-  - Componentes visuais em `public/index.html`, `public/styles.css` e `public/app.js`.
-  - Inclusão do cabeçalho de perfil do Discord (`user_id`, nome e avatar) e rodapé oficial com a Chave Única `E26-2B-DFA1-3E73-7168-45BD`.
+  - `public/index.html`, `public/app.js` e `public/reservas.css` (o `public/styles.css` do esqueleto foi mantido).
+  - Grade horária diária por sala com cores para horário livre, reserva própria, reserva de terceiros e horário indisponível; navegação entre dias; contador de horas do dia; rolagem horizontal no celular.
+  - Cabeçalho com avatar e nome do Discord e rodapé com a Chave Única `E26-2B-DFA1-3E73-7168-45BD`.
+  - Nenhum framework de interface e nenhum `text-shadow`.
 
-### Agente 3: Agente de Teste, Auditoria de Segurança e Validação (Obrigatório)
-- **Papel:** Verificação independente de ponta a ponta: inspeção de contratos de API, tentativa de contorno das validações do servidor, auditoria da rubrica de 100 pontos e execução de testes funcionais.
+### Agente 3: Agente de Teste e Validação (Obrigatório)
+- **Ferramenta:** Microsoft Copilot (Edge).
+- **Papel:** verificação independente do sistema publicado.
 - **Skill Utilizada:** [`skills/teste-validacao/SKILL.md`](./skills/teste-validacao/SKILL.md)
 - **Entregas Realizadas:**
-  - Bateria de verificação de integridade dos endpoints e conformidade com a rubrica (`validar-local.mjs` e casos de teste documentados abaixo).
-  - Relatório de validação confirmando ausência de frameworks proibidos, presença da licença MIT e funcionamento no Cloudflare.
+  - O Copilot recebeu o conteúdo do skill e gerou um roteiro de testes: disponibilidade da aplicação, chamadas à API sem autenticação, payloads vazios ou inválidos, SQL injection e XSS, integridade e persistência no D1, segurança no front-end, mensagens de erro e isolamento da subpasta.
+  - O estudante executou o roteiro contra `https://e26-2b-dfa1-3e73-7168-45bd.pages.dev` e informou aprovação nos itens aplicáveis.
+  - Evidências e resultados em [`testes/RESULTADOS.md`](./testes/RESULTADOS.md) e prints em `testes/`.
+  - Conformidade de entrega conferida com `validar-local.mjs`.
